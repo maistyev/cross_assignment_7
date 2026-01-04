@@ -7,15 +7,95 @@ import { AppCard } from '@/components/ui/AppCard';
 import { AppButton } from '@/components/ui/AppButton';
 import { QUIZZES } from '@/constants/lessons';
 import { RootStackParamList } from '@/navigation';
+import { useAppDispatch } from '@/store/hooks';
+import { completeLesson } from '@/store/slices/learningSlice';
+import { addXP, unlockAchievement, ACHIEVEMENT_IDS } from '@/store/slices/gamificationSlice';
+import { useTheme } from 'react-native-paper';
 
 type QuizScreenRouteProp = RouteProp<RootStackParamList, 'Quiz'>;
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
 export const QuizScreen = () => {
+  const theme = useTheme();
   const [currentQuestion, setCurrentQuestion] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null);
   const [correctAnswers, setCorrectAnswers] = useState(0);
   const [isFinished, setIsFinished] = useState(false);
+
+  const dispatch = useAppDispatch();
+
+  const styles = StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: theme.colors.background,
+    },
+    header: {
+      padding: 16,
+      paddingTop: 48,
+      backgroundColor: theme.colors.primary,
+    },
+    backButton: {
+      alignSelf: 'flex-start',
+      marginBottom: 8,
+    },
+    headerTitle: {
+      color: '#FFF',
+    },
+    content: {
+      flex: 1,
+    },
+    questionCard: {
+      margin: 16,
+      padding: 24,
+    },
+    optionsContainer: {
+      padding: 16,
+      paddingTop: 0,
+    },
+    option: {
+      padding: 16,
+      marginBottom: 12,
+      backgroundColor: theme.colors.surface,
+      borderRadius: 12,
+      borderWidth: 2,
+      borderColor: theme.colors.surfaceVariant,
+    },
+    optionSelected: {
+      borderColor: theme.colors.primary,
+      backgroundColor: theme.colors.primaryContainer,
+    },
+    optionText: {
+      color: theme.colors.onSurface,
+    },
+    optionTextSelected: {
+      color: theme.colors.primary,
+      fontWeight: 'bold',
+    },
+    footer: {
+      padding: 16,
+      backgroundColor: theme.colors.surface,
+      borderTopWidth: 1,
+      borderTopColor: theme.colors.surfaceVariant,
+    },
+    resultContainer: {
+      flex: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+      padding: 24,
+    },
+    resultScore: {
+      color: '#4CAF50',
+      fontWeight: 'bold',
+      marginBottom: 16,
+    },
+    resultText: {
+      color: theme.colors.onSurface,
+      marginBottom: 32,
+    },
+    resultButton: {
+      minWidth: 200,
+    },
+  });
 
   /**
    * ОТРИМАННЯ ПАРАМЕТРА lessonId
@@ -44,24 +124,28 @@ export const QuizScreen = () => {
   const totalQuestions = quiz.questions.length;
   const isLastQuestion = currentQuestion === totalQuestions - 1;
 
-  const handleAnswer = () => {
+  const handleAnswer = async () => {
     if (selectedAnswer === question.correctAnswer) {
       setCorrectAnswers(correctAnswers + 1);
     }
 
     if (isLastQuestion) {
-      const score = Math.round(((correctAnswers + (selectedAnswer === question.correctAnswer ? 1 : 0)) / totalQuestions) * 100);
+      const finalCorrectAnswers = correctAnswers + (selectedAnswer === question.correctAnswer ? 1 : 0);
+      const score = Math.round((finalCorrectAnswers / totalQuestions) * 100);
 
-      /**
-       * ЗАМІСТЬ REDUX:
-       * Просто логується результат
-       */
-      console.log('Результат квізу:', {
-        lessonId,
-        score,
-        correctAnswers,
-        totalQuestions,
-      });
+      try {
+        const result = await dispatch(completeLesson({ lessonId, quizScore: score })).unwrap();
+        
+        await dispatch(addXP(result.xpEarned));
+        
+        if (score === 100) {
+          await dispatch(unlockAchievement(ACHIEVEMENT_IDS.PERFECT_QUIZ));
+        }
+        
+        console.log('Квіз завершено, отримано XP:', result.xpEarned);
+      } catch (error) {
+        console.error('Помилка при збереженні результату квізу:', error);
+      }
 
       setIsFinished(true);
     } else {
@@ -151,76 +235,3 @@ export const QuizScreen = () => {
     </View>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#F5F5F5',
-  },
-  header: {
-    padding: 16,
-    paddingTop: 48,
-    backgroundColor: '#6200EE',
-  },
-  backButton: {
-    alignSelf: 'flex-start',
-    marginBottom: 8,
-  },
-  headerTitle: {
-    color: '#FFF',
-  },
-  content: {
-    flex: 1,
-  },
-  questionCard: {
-    margin: 16,
-    padding: 24,
-  },
-  optionsContainer: {
-    padding: 16,
-    paddingTop: 0,
-  },
-  option: {
-    padding: 16,
-    marginBottom: 12,
-    backgroundColor: '#FFF',
-    borderRadius: 12,
-    borderWidth: 2,
-    borderColor: '#E0E0E0',
-  },
-  optionSelected: {
-    borderColor: '#6200EE',
-    backgroundColor: '#F3E5F5',
-  },
-  optionText: {
-    color: '#2A2A2A',
-  },
-  optionTextSelected: {
-    color: '#6200EE',
-    fontWeight: 'bold',
-  },
-  footer: {
-    padding: 16,
-    backgroundColor: '#FFF',
-    borderTopWidth: 1,
-    borderTopColor: '#E0E0E0',
-  },
-  resultContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 24,
-  },
-  resultScore: {
-    color: '#4CAF50',
-    fontWeight: 'bold',
-    marginBottom: 16,
-  },
-  resultText: {
-    color: '#2A2A2A',
-    marginBottom: 32,
-  },
-  resultButton: {
-    minWidth: 200,
-  },
-});

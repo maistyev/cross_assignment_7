@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import { View, ScrollView, StyleSheet, RefreshControl } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
+import { useTheme } from 'react-native-paper';
 import { AppText } from '@/components/ui/AppText';
 import { AppCard } from '@/components/ui/AppCard';
 import { TransactionItem } from '@/components/features/TransactionItem';
@@ -9,8 +9,8 @@ import { ErrorMessage } from '@/components/features/ErrorMessage';
 import { Transaction } from '@/types';
 import { useExchangeRates } from '@/hooks/useExchangeRates';
 import { useCurrencyConverter } from '@/hooks/useCurrencyConverter';
-import { getSelectedCurrency } from '@/services/exchangeRatesService';
 import { formatCurrency, getCurrencySymbol } from '@/constants/currencies';
+import { useUserSettings } from '@/contexts';
 
 // ==========================================
 // MOCK ДАНІ
@@ -81,37 +81,14 @@ const mockRecentTransactions: Transaction[] = [
 ];
 
 export const HomeScreen = () => {
-  // Стан для вибраної валюти
-  const [selectedCurrency, setSelectedCurrency] = useState<string>('UAH');
+  const theme = useTheme();
+  
+  const { settings } = useUserSettings();
+  const selectedCurrency = settings.currency;
 
   // Завантаження курсів валют з автоматичним fetch
   const { data: exchangeRates, loading, error, refresh } = useExchangeRates();
   const { convert } = useCurrencyConverter(exchangeRates);
-
-  /**
-   * Завантажує збережену валюту з AsyncStorage
-   */
-  const loadSelectedCurrency = useCallback(async () => {
-    const currency = await getSelectedCurrency();
-    setSelectedCurrency(currency);
-  }, []);
-
-  /**
-   * Завантажуємо вибрану валюту при монтуванні
-   */
-  useEffect(() => {
-    loadSelectedCurrency();
-  }, [loadSelectedCurrency]);
-
-  /**
-   * Оновлюємо валюту кожного разу коли користувач повертається на цей екран
-   * Це потрібно щоб побачити зміни після вибору валюти в ProfileScreen
-   */
-  useFocusEffect(
-    useCallback(() => {
-      loadSelectedCurrency();
-    }, [loadSelectedCurrency])
-  );
 
   /**
    * Конвертує суму з UAH у вибрану валюту
@@ -131,6 +108,71 @@ export const HomeScreen = () => {
   const convertedBalance = useMemo(() => {
     return convertAmount(mockBalance);
   }, [convertAmount, mockBalance, selectedCurrency, exchangeRates]);
+
+  const styles = StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: theme.colors.background,
+    },
+    header: {
+      padding: 16,
+      paddingTop: 48,
+      backgroundColor: theme.colors.primary,
+    },
+    headerTitle: {
+      color: '#FFF',
+    },
+    currencyInfo: {
+      color: '#FFF',
+      opacity: 0.8,
+      marginTop: 4,
+    },
+    balanceCard: {
+      margin: 16,
+      padding: 20,
+      alignItems: 'center',
+    },
+    balanceLabel: {
+      color: theme.colors.onSurfaceVariant,
+      marginBottom: 8,
+    },
+    balanceAmount: {
+      color: theme.colors.primary,
+      fontWeight: 'bold',
+    },
+    originalAmount: {
+      color: theme.colors.onSurfaceVariant,
+      marginTop: 4,
+    },
+    warningCard: {
+      marginHorizontal: 16,
+      marginBottom: 16,
+      padding: 12,
+      backgroundColor: theme.colors.errorContainer,
+    },
+    warningText: {
+      color: theme.colors.onErrorContainer,
+    },
+    section: {
+      margin: 16,
+    },
+    sectionTitle: {
+      marginBottom: 12,
+      color: theme.colors.onSurface,
+    },
+    transactionMeta: {
+      paddingHorizontal: 16,
+      paddingBottom: 8,
+    },
+    originalTransactionAmount: {
+      color: theme.colors.onSurfaceVariant,
+    },
+    divider: {
+      height: 1,
+      backgroundColor: theme.colors.surfaceVariant,
+      marginVertical: 8,
+    },
+  });
 
   if (loading && !exchangeRates) {
     return <LoadingSpinner message="Завантаження курсів валют..." />;
@@ -219,79 +261,3 @@ export const HomeScreen = () => {
     </ScrollView>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#F5F5F5',
-  },
-  header: {
-    padding: 16,
-    paddingTop: 48,
-    backgroundColor: '#6200EE',
-  },
-  headerTitle: {
-    color: '#FFF',
-  },
-  currencyInfo: {
-    color: '#E0E0E0',
-    marginTop: 4,
-  },
-  balanceCard: {
-    margin: 16,
-    padding: 24,
-    backgroundColor: '#6200EE',
-    alignItems: 'center',
-  },
-  balanceLabel: {
-    color: '#E0E0E0',
-    marginBottom: 8,
-  },
-  balanceAmount: {
-    color: '#FFF',
-    fontWeight: 'bold',
-  },
-  originalAmount: {
-    color: '#E0E0E0',
-    marginTop: 4,
-  },
-  warningCard: {
-    marginHorizontal: 16,
-    marginBottom: 16,
-    padding: 12,
-    backgroundColor: '#FFF3E0',
-  },
-  warningText: {
-    color: '#E65100',
-    textAlign: 'center',
-  },
-  section: {
-    margin: 16,
-    marginTop: 0,
-  },
-  sectionTitle: {
-    marginBottom: 12,
-    color: '#2A2A2A',
-  },
-  transactionMeta: {
-    paddingHorizontal: 16,
-    paddingBottom: 8,
-  },
-  originalTransactionAmount: {
-    color: '#999',
-    fontSize: 11,
-  },
-  divider: {
-    height: 1,
-    backgroundColor: '#E0E0E0',
-  },
-  hintCard: {
-    margin: 16,
-    padding: 16,
-    backgroundColor: '#FFF3E0',
-  },
-  hintText: {
-    color: '#E65100',
-    textAlign: 'center',
-  },
-});

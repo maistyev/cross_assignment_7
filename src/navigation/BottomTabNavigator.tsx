@@ -1,5 +1,6 @@
 import React from "react";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
+import { useTheme } from "react-native-paper";
 import { Ionicons } from "@expo/vector-icons";
 import {
   HomeScreen,
@@ -12,10 +13,6 @@ import { SCREENS } from "./screens.constants";
 // ТИПИ НАВІГАЦІЇ
 // ==========================================
 
-/**
- * Параметри для Bottom Tab Navigator
- * Всі екрани без параметрів
- */
 export type BottomTabParamList = {
   Home: undefined;
   Learn: undefined;
@@ -38,20 +35,21 @@ const Tab = createBottomTabNavigator<BottomTabParamList>();
  *
  */
 export const BottomTabNavigator = () => {
+  const theme = useTheme();
+
   return (
     <Tab.Navigator
       screenOptions={{
-        tabBarActiveTintColor: "#6200EE",
-
-        tabBarInactiveTintColor: "#999",
+        tabBarActiveTintColor: theme.colors.primary,
+        tabBarInactiveTintColor: theme.colors.onSurfaceVariant,
 
         tabBarStyle: {
-          backgroundColor: "#FFF",        
-          borderTopWidth: 1,              
-          borderTopColor: "#E0E0E0",      
-          height: 60,                     
-          paddingBottom: 8,               
-          paddingTop: 8,                  
+          backgroundColor: theme.colors.surface,
+          borderTopWidth: 1,
+          borderTopColor: theme.colors.surfaceVariant,
+          height: 60,
+          paddingBottom: 8,
+          paddingTop: 8,
         },
 
         tabBarLabelStyle: {

@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, FlatList, TouchableOpacity, StyleSheet } from 'react-native';
+import { useTheme } from 'react-native-paper';
 import { AppText } from '../ui/AppText';
-import { theme } from '../../constants/theme';
 import { Currency } from '../../types/api';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 
@@ -25,6 +25,8 @@ export const CurrencySelector: React.FC<CurrencySelectorProps> = ({
   onSelectCurrency,
   getRate,
 }) => {
+  const theme = useTheme();
+
   const renderCurrencyItem = ({ item }: { item: Currency }) => {
     const isSelected = item.code === selectedCurrency;
     const exchangeRate = getRate ? getRate(item.code) : null;
@@ -64,6 +66,53 @@ export const CurrencySelector: React.FC<CurrencySelectorProps> = ({
     );
   };
 
+  const styles = StyleSheet.create({
+    list: {
+      width: '100%',
+    },
+    listContent: {
+      gap: 8,
+    },
+    currencyItem: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      padding: 16,
+      backgroundColor: theme.colors.surface,
+      borderRadius: 12,
+      borderWidth: 2,
+      borderColor: 'transparent',
+    },
+    selectedItem: {
+      borderColor: theme.colors.primary,
+      backgroundColor: theme.colors.primaryContainer,
+    },
+    currencyInfo: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      flex: 1,
+    },
+    flag: {
+      fontSize: 32,
+      marginRight: 12,
+    },
+    currencyDetails: {
+      flex: 1,
+    },
+    currencyCode: {
+      fontWeight: 'bold',
+      color: theme.colors.onSurface,
+    },
+    currencyName: {
+      color: theme.colors.onSurfaceVariant,
+      marginTop: 2,
+    },
+    rate: {
+      color: theme.colors.primary,
+      marginTop: 4,
+    },
+  });
+
   return (
     <FlatList
       data={currencies}
@@ -75,50 +124,3 @@ export const CurrencySelector: React.FC<CurrencySelectorProps> = ({
     />
   );
 };
-
-const styles = StyleSheet.create({
-  list: {
-    width: '100%',
-  },
-  listContent: {
-    gap: 8,
-  },
-  currencyItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: 16,
-    backgroundColor: theme.colors.surface,
-    borderRadius: 12,
-    borderWidth: 2,
-    borderColor: 'transparent',
-  },
-  selectedItem: {
-    borderColor: theme.colors.primary,
-    backgroundColor: theme.colors.primaryContainer,
-  },
-  currencyInfo: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-  },
-  flag: {
-    fontSize: 32,
-    marginRight: 12,
-  },
-  currencyDetails: {
-    flex: 1,
-  },
-  currencyCode: {
-    fontWeight: 'bold',
-    color: theme.colors.onSurface,
-  },
-  currencyName: {
-    color: theme.colors.onSurfaceVariant,
-    marginTop: 2,
-  },
-  rate: {
-    color: theme.colors.primary,
-    marginTop: 4,
-  },
-});
