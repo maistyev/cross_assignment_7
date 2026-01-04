@@ -170,9 +170,9 @@ export const QuizScreen = () => {
           <AppButton
             mode="contained"
             style={styles.resultButton}
-            onPress={() => navigation.goBack()}
+            onPress={() => navigation.navigate('Main', { screen: 'Learn' })}
           >
-            Повернутися
+            Завершити
           </AppButton>
         </View>
       </View>

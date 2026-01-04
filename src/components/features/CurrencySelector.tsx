@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import { View, FlatList, TouchableOpacity, StyleSheet } from 'react-native';
 import { useTheme } from 'react-native-paper';
 import { AppText } from '../ui/AppText';
@@ -12,6 +12,66 @@ interface CurrencySelectorProps {
   getRate?: (currencyCode: string) => number | null;
 }
 
+// Мемоізований компонент для окремого елементу валюти
+const CurrencyItem = React.memo(({ 
+  item, 
+  isSelected, 
+  onPress, 
+  exchangeRate,
+  primaryColor,
+  surfaceColor,
+  primaryContainerColor
+}: { 
+  item: Currency; 
+  isSelected: boolean; 
+  onPress: () => void; 
+  exchangeRate: number | null;
+  primaryColor: string;
+  surfaceColor: string;
+  primaryContainerColor: string;
+}) => {
+  return (
+    <TouchableOpacity
+      style={[
+        staticStyles.currencyItem,
+        { backgroundColor: surfaceColor },
+        isSelected && { 
+          borderColor: primaryColor, 
+          backgroundColor: primaryContainerColor 
+        }
+      ]}
+      onPress={onPress}
+      activeOpacity={0.7}
+    >
+      <View style={staticStyles.currencyInfo}>
+        <AppText style={staticStyles.flag} variant="displaySmall">
+          {item.flag}
+        </AppText>
+        <View style={staticStyles.currencyDetails}>
+          <AppText style={staticStyles.currencyCode} variant="titleMedium">
+            {item.code}
+          </AppText>
+          <AppText style={staticStyles.currencyName} variant="bodyMedium">
+            {item.name}
+          </AppText>
+          {exchangeRate && item.code !== 'UAH' && (
+            <AppText style={[staticStyles.rate, { color: primaryColor }]} variant="bodySmall">
+              1 UAH = {exchangeRate.toFixed(4)} {item.symbol}
+            </AppText>
+          )}
+        </View>
+      </View>
+      {isSelected && (
+        <MaterialCommunityIcons
+          name="check-circle"
+          size={24}
+          color={primaryColor}
+        />
+      )}
+    </TouchableOpacity>
+  );
+});
+
 /**
  * Компонент для вибору валюти
  * @param currencies - список доступних валют
@@ -19,7 +79,7 @@ interface CurrencySelectorProps {
  * @param onSelectCurrency - callback при виборі валюти
  * @param getRate - функція для отримання курсу конкретної валюти
  */
-export const CurrencySelector: React.FC<CurrencySelectorProps> = ({
+export const CurrencySelector: React.FC<CurrencySelectorProps> = React.memo(({
   currencies,
   selectedCurrency,
   onSelectCurrency,
@@ -27,100 +87,75 @@ export const CurrencySelector: React.FC<CurrencySelectorProps> = ({
 }) => {
   const theme = useTheme();
 
-  const renderCurrencyItem = ({ item }: { item: Currency }) => {
+  // Стабільна функція для рендерингу елемента
+  const renderCurrencyItem = useCallback(({ item }: { item: Currency }) => {
     const isSelected = item.code === selectedCurrency;
     const exchangeRate = getRate ? getRate(item.code) : null;
 
     return (
-      <TouchableOpacity
-        style={[styles.currencyItem, isSelected && styles.selectedItem]}
+      <CurrencyItem
+        item={item}
+        isSelected={isSelected}
         onPress={() => onSelectCurrency(item.code)}
-        activeOpacity={0.7}
-      >
-        <View style={styles.currencyInfo}>
-          <AppText style={styles.flag} variant="displaySmall">
-            {item.flag}
-          </AppText>
-          <View style={styles.currencyDetails}>
-            <AppText style={styles.currencyCode} variant="titleMedium">
-              {item.code}
-            </AppText>
-            <AppText style={styles.currencyName} variant="bodyMedium">
-              {item.name}
-            </AppText>
-            {exchangeRate && item.code !== 'UAH' && (
-              <AppText style={styles.rate} variant="bodySmall">
-                1 UAH = {exchangeRate.toFixed(4)} {item.symbol}
-              </AppText>
-            )}
-          </View>
-        </View>
-        {isSelected && (
-          <MaterialCommunityIcons
-            name="check-circle"
-            size={24}
-            color={theme.colors.primary}
-          />
-        )}
-      </TouchableOpacity>
+        exchangeRate={exchangeRate}
+        primaryColor={theme.colors.primary}
+        surfaceColor={theme.colors.surface}
+        primaryContainerColor={theme.colors.primaryContainer}
+      />
     );
-  };
+  }, [selectedCurrency, getRate, onSelectCurrency, theme.colors.primary, theme.colors.surface, theme.colors.primaryContainer]);
 
-  const styles = StyleSheet.create({
-    list: {
-      width: '100%',
-    },
-    listContent: {
-      gap: 8,
-    },
-    currencyItem: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      padding: 16,
-      backgroundColor: theme.colors.surface,
-      borderRadius: 12,
-      borderWidth: 2,
-      borderColor: 'transparent',
-    },
-    selectedItem: {
-      borderColor: theme.colors.primary,
-      backgroundColor: theme.colors.primaryContainer,
-    },
-    currencyInfo: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      flex: 1,
-    },
-    flag: {
-      fontSize: 32,
-      marginRight: 12,
-    },
-    currencyDetails: {
-      flex: 1,
-    },
-    currencyCode: {
-      fontWeight: 'bold',
-      color: theme.colors.onSurface,
-    },
-    currencyName: {
-      color: theme.colors.onSurfaceVariant,
-      marginTop: 2,
-    },
-    rate: {
-      color: theme.colors.primary,
-      marginTop: 4,
-    },
-  });
+  // Стабільна функція для keyExtractor
+  const keyExtractor = useCallback((item: Currency) => item.code, []);
 
   return (
     <FlatList
       data={currencies}
       renderItem={renderCurrencyItem}
-      keyExtractor={(item) => item.code}
-      style={styles.list}
-      contentContainerStyle={styles.listContent}
+      keyExtractor={keyExtractor}
+      style={staticStyles.list}
+      contentContainerStyle={staticStyles.listContent}
       scrollEnabled={false}
     />
   );
-};
+});
+
+// Статичні стилі (не залежать від теми)
+const staticStyles = StyleSheet.create({
+  list: {
+    width: '100%',
+  },
+  listContent: {
+    gap: 8,
+  },
+  currencyItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 16,
+    borderRadius: 12,
+    borderWidth: 2,
+    borderColor: 'transparent',
+  },
+  currencyInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+  },
+  flag: {
+    fontSize: 32,
+    marginRight: 12,
+  },
+  currencyDetails: {
+    flex: 1,
+  },
+  currencyCode: {
+    fontWeight: 'bold',
+  },
+  currencyName: {
+    marginTop: 2,
+  },
+  rate: {
+    marginTop: 4,
+  },
+});

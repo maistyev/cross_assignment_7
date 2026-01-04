@@ -1,5 +1,5 @@
-import React from 'react';
-import { View, ScrollView, StyleSheet, TouchableOpacity } from 'react-native';
+import React, { useEffect } from 'react';
+import { View, ScrollView, StyleSheet, TouchableOpacity, LayoutAnimation, Platform, UIManager } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useTheme } from 'react-native-paper';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -12,6 +12,11 @@ import { RootStackParamList } from '@/navigation';
 import { useAppSelector } from '@/store/hooks';
 import { selectCompletedLessons, selectLearningProgressPercentage } from '@/store/selectors/learning';
 
+// Увімкнення LayoutAnimation для Android
+if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
+  UIManager.setLayoutAnimationEnabledExperimental(true);
+}
+
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
 export const LearnScreen = () => {
@@ -21,6 +26,22 @@ export const LearnScreen = () => {
   const completedLessons = useAppSelector(selectCompletedLessons);
   const progressPercentage = useAppSelector(selectLearningProgressPercentage);
   const progress = progressPercentage / 100;
+
+  // Анімація при зміні списку завершених уроків
+  useEffect(() => {
+    LayoutAnimation.configureNext({
+      duration: 500,
+      create: {
+        type: LayoutAnimation.Types.spring,
+        property: LayoutAnimation.Properties.opacity,
+        springDamping: 0.7,
+      },
+      update: {
+        type: LayoutAnimation.Types.spring,
+        springDamping: 0.7,
+      },
+    });
+  }, [completedLessons.length]);
 
   const styles = StyleSheet.create({
     container: {
@@ -59,6 +80,11 @@ export const LearnScreen = () => {
     },
     lessonCard: {
       marginBottom: 12,
+    },
+    lessonCardCompleted: {
+      backgroundColor: theme.colors.primaryContainer,
+      borderLeftWidth: 4,
+      borderLeftColor: '#4CAF50',
     },
     lessonButton: {
       flexDirection: 'row',
@@ -110,7 +136,7 @@ export const LearnScreen = () => {
           return (
             <AppCard
               key={lesson.id}
-              style={styles.lessonCard}
+              style={[styles.lessonCard, isCompleted && styles.lessonCardCompleted]}
               onPress={() => {
                 navigation.navigate(SCREENS.LESSON, {
                   lessonId: lesson.id,

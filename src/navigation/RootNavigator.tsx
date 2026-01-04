@@ -10,12 +10,12 @@ import { SCREENS } from "./screens.constants";
 
 /**
  * Параметри для Root Stack Navigator
- * Main - головний екран з табами (без параметрів)
+ * Main - головний екран з табами (може приймати screen для навігації до конкретного табу)
  * Lesson - екран уроку (приймає lessonId)
  * Quiz - екран квізу (приймає lessonId)
  */
 export type RootStackParamList = {
-  Main: undefined;
+  Main: { screen?: string } | undefined;
   Lesson: { lessonId: string };
   Quiz: { lessonId: string };
 };

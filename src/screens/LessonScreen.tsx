@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, ScrollView, StyleSheet } from 'react-native';
 import { useRoute, useNavigation, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import Animated, { useSharedValue, useAnimatedStyle, withTiming, withSpring } from 'react-native-reanimated';
 import { AppText } from '@/components/ui/AppText';
 import { AppCard } from '@/components/ui/AppCard';
 import { AppButton } from '@/components/ui/AppButton';
@@ -20,6 +21,31 @@ export const LessonScreen = () => {
   const theme = useTheme();
   const [currentPage, setCurrentPage] = useState(0);
   const dispatch = useAppDispatch();
+
+  // Анімація для контенту сторінки
+  const opacity = useSharedValue(1);
+  const translateX = useSharedValue(0);
+
+  // Анімація при зміні сторінки
+  useEffect(() => {
+    // Fade out + slide
+    opacity.value = 0;
+    translateX.value = -30;
+    
+    // Fade in + slide to position з плавною анімацією
+    opacity.value = withTiming(1, { duration: 600 });
+    translateX.value = withSpring(0, {
+      damping: 25,
+      stiffness: 60,
+    });
+  }, [currentPage]);
+
+  const animatedStyle = useAnimatedStyle(() => {
+    return {
+      opacity: opacity.value,
+      transform: [{ translateX: translateX.value }],
+    };
+  });
 
   const styles = StyleSheet.create({
     container: {
@@ -201,9 +227,11 @@ export const LessonScreen = () => {
       </View>
 
       <ScrollView style={styles.content}>
-        <AppCard style={styles.contentCard}>
-          {renderPage(lesson.content[currentPage])}
-        </AppCard>
+        <Animated.View style={animatedStyle}>
+          <AppCard style={styles.contentCard}>
+            {renderPage(lesson.content[currentPage])}
+          </AppCard>
+        </Animated.View>
 
         <View style={styles.paginationContainer}>
           {lesson.content.map((_, index) => (

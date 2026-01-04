@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { View, StyleSheet, TouchableOpacity } from 'react-native';
 import { AppText } from '../ui/AppText';
 import { CategoryIcon } from './CategoryIcon';
@@ -15,22 +15,29 @@ interface TransactionItemProps {
 export const TransactionItem = React.memo(({ transaction, onPress, currencySymbol = '₴' }: TransactionItemProps) => {
     const theme = useTheme() as AppTheme;
 
-    // Format date: "3 Jan, 14:30"
-    const dateStr = new Date(transaction.date * 1000).toLocaleString('uk-UA', {
-        day: 'numeric',
-        month: 'short',
-        hour: '2-digit',
-        minute: '2-digit',
-    });
+    // Мемоізація форматування дати
+    const dateStr = useMemo(() => {
+        return new Date(transaction.date * 1000).toLocaleString('uk-UA', {
+            day: 'numeric',
+            month: 'short',
+            hour: '2-digit',
+            minute: '2-digit',
+        });
+    }, [transaction.date]);
 
-    const isExpense = transaction.type === 'expense';
-    const amountColor = isExpense ? theme.colors.error : theme.colors.custom.income;
-    const sign = isExpense ? '-' : '+';
+    // Мемоізація даних про транзакцію
+    const transactionData = useMemo(() => {
+        const isExpense = transaction.type === 'expense';
+        const amountColor = isExpense ? theme.colors.error : theme.colors.custom.income;
+        const sign = isExpense ? '-' : '+';
 
-    const formattedAmount = transaction.amount.toLocaleString('en-US', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-    });
+        const formattedAmount = transaction.amount.toLocaleString('en-US', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+        });
+
+        return { amountColor, sign, formattedAmount };
+    }, [transaction.type, transaction.amount, theme.colors.error, theme.colors.custom.income]);
 
     return (
         <TouchableOpacity style={styles.container} onPress={onPress}>
@@ -50,8 +57,8 @@ export const TransactionItem = React.memo(({ transaction, onPress, currencySymbo
             </View>
 
             <View style={styles.amountContainer}>
-                <AppText variant="titleMedium" style={{ color: amountColor }}>
-                    {`${sign} ${formattedAmount} ${currencySymbol}`}
+                <AppText variant="titleMedium" style={{ color: transactionData.amountColor }}>
+                    {`${transactionData.sign} ${transactionData.formattedAmount} ${currencySymbol}`}
                 </AppText>
             </View>
         </TouchableOpacity>
